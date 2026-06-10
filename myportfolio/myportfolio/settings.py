@@ -85,12 +85,29 @@ if DATABASE_URL:
         )
     }
 else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
+    sqlite_db_path = BASE_DIR / "db.sqlite3"
+    
+    if os.environ.get("VERCEL") == "1":
+        import shutil
+        
+        # Vercel is read-only. Copy database to /tmp so SQLite can open/write to it
+        tmp_db_path = Path("/tmp") / "db.sqlite3"
+        if sqlite_db_path.exists() and not tmp_db_path.exists():
+            shutil.copy2(sqlite_db_path, tmp_db_path)
+            
+        DATABASES = {
+            "default": {
+                "ENGINE": "django.db.backends.sqlite3",
+                "NAME": tmp_db_path,
+            }
         }
-    }
+    else:
+        DATABASES = {
+            "default": {
+                "ENGINE": "django.db.backends.sqlite3",
+                "NAME": sqlite_db_path,
+            }
+        }
 
 
 # Password validation
